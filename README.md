@@ -1,64 +1,61 @@
-# Supplementary SIR epidemic simulation (MPI)
+# OpenHPC Cluster — Simulation Workloads
 
-This directory contains an MPI implementation of the supplied deterministic SIR parameter-scan and Monte Carlo workload. It is supplementary to the six archived workloads in the root README; it does not alter that workload index or its count.
+**Scientific computing on a student-built, four-compute-node HPC cluster.** This branch contains six workloads in computational fluid dynamics, quantum-mechanical visualization, number theory, and distributed task scheduling. It preserves runnable source, Slurm job definitions, measurements, raw job output, and selected generated artifacts.
 
-## Model and parallel design
+> **Separate branches:** this is the **`Simulation-Workloads`** branch. Deployment and cluster configuration live in the [HPC Cluster Infrastructure branch](https://github.com/Programmer-Sainath/OpenHPC-Cluster/tree/HPC-Cluster-Infrastructure). These workloads are not an installer for the infrastructure.
 
-The model is the standard deterministic SIR system:
+## Simulation index
 
-\[
-\frac{dS}{dt}=-\beta\frac{SI}{N},\qquad
-\frac{dI}{dt}=\beta\frac{SI}{N}-\gamma I,\qquad
-\frac{dR}{dt}=\gamma I.
-\]
+| Workload | Method and parallel model | Representative archived result | Documentation |
+|---|---|---|---|
+| Lattice Boltzmann fluid dynamics | 2D D2Q9 BGK solver in C + MPI across four nodes | 12.00× measured speedup at 16 versus 1 MPI ranks (identical workload) | [Read](<Lattice Boltzman Fluid Dynamics ( Von Kármán vortex street)/README.md>) |
+| Distributed sieve of Eratosthenes | Python/NumPy + MPI; partitioned odd-integer arrays | Prime count through 50,000,000,000 with 16 MPI ranks | [Read](<Simple Seive of Eratosthenes/README.md>) |
+| Miller–Rabin primality | Python + MPI; split witness rounds or independent candidate search | 2,048-/4,096-bit candidate searches and known Mersenne cases | [Read](<Miller-Rabin Test For Large Primes/README.md>) |
+| Hydrogen orbital visualization | Monte Carlo importance sampling + mpi4py | 200 million samples across 16 MPI ranks | [Read](<Hydrogen Orbiatal Simulations/README.md>) |
+| Dask primality | Single-node Dask LocalCluster; independent worker tasks | 1/2/4 worker benchmark series | [Read](<Dask Primility/README.md>) |
+| Chudnovsky π calculation | Single-core binary splitting (original run); not distributed MPI | Archived digits up to one million after the decimal point | [Read](<Chudnovsky's Pi Calculation/README.md>) |
 
-Each scenario is integrated with classical fourth-order Runge–Kutta (RK4). The workload contains an 8-by-5 beta/gamma grid plus the requested number of random Monte Carlo beta/gamma pairs. Rank 0 creates the complete scenario list from the supplied seed, distributes disjoint scenarios to MPI ranks, gathers their results, and alone writes the output files. This is scenario-level MPI parallelism; it does not spatially decompose a single epidemic trajectory.
+## Cluster used for measurements
 
-The random beta/gamma scenario list is generated on rank 0 and is independent of the MPI rank count. Floating-point results should be numerically consistent across rank counts because each scenario is integrated independently, although output ordering is normalized by scenario ID.
+The recorded experiments used **four Rocky Linux 9 compute nodes (`node01`–`node04`)**, each with an **Intel Core i5-2400 (4 physical cores)** and approximately **15 GiB Linux-visible RAM**. The separate admin node has an Intel Core i5-4460S. This means 16 physical compute cores across four compute nodes, managed using Slurm and Open MPI. The [original inventory](<Lattice Boltzman Fluid Dynamics ( Von Kármán vortex street)/Lattice-Boltzmann-Results/environment.md>) is based on captured `lscpu`, network, and OS diagnostics.
 
-## Environment
+**Be precise about parallelism:** LBM, the sieve, Miller–Rabin, and the orbital benchmark used MPI; Dask's recorded workload uses a *single-node* `LocalCluster`; the π jobs were *serial*, even though Slurm scheduled them.
 
-Use Python and an `mpi4py` installation built against the same Open MPI runtime used by Slurm. The repository's archived environment is Rocky Linux 9 with Open MPI; verify the currently loaded modules before running.
+## Results and evidence
 
-```bash
-python3 -m venv ~/venvs/sir-mpi
-source ~/venvs/sir-mpi/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
+Each workload contains or links to its recorded results. Most benchmark folders use this layout:
+
+```text
+<Workload>/
+  README.md                 # Context, method, reproduction notes
+  <Workload>-Results/
+    results.md              # Recorded numerical measurements
+    slurm_commands.md       # Historic submissions and scripts
+    code/                   # Actual runnable benchmark version
+    logs/                   # Original Slurm stdout where available
+    images/, video/, ...    # Outputs, where available
 ```
 
-If the cluster uses modules, load the matching Python and Open MPI modules before installing or importing `mpi4py`. Do not install packages globally on the cluster.
+The LBM folder contains particularly extensive records: source snapshots, full job logs, hardware inventories, checksum manifest, measured throughput, and a video. Other experiments have differing levels of archival completeness; refer to the workload READMEs and [known limitations](docs/KNOWN_LIMITATIONS.md).
 
-## Run
+## Shell and operating system
 
-Small local sanity run:
+**Linux only:** the cluster is built on **Rocky Linux**. All terminal commands and Slurm recipes in this branch are written for **GNU/Linux Bash**, to be run on the admin node (or, for compute workloads, through Slurm). If connecting from a Windows laptop using SSH/Tailscale, enter the Linux SSH session before running them. Windows CMD, PowerShell, and `.bat` instructions are not used.
 
-```bash
-mpirun -np 2 python sir_mpi.py --population 10000 --initial-infected 10 \
-  --days 30 --dt 0.2 --samples 20 --out smoke-results
-```
+## Getting started
 
-Submit the four-node example from this directory:
+1. Read [setup and reproduction](docs/REPRODUCIBILITY.md) before submitting jobs. The included scripts contain paths and MPI network settings from the school's cluster that must be checked on a different environment.
+2. Choose a workload above. For executable **new-run** commands, use [run recipes](docs/RUN_RECIPES.md); historic command notes may include explanatory annotations rather than literal shell commands.
+3. Read the original `results.md` and logs before making performance claims. **Do not conflate archived timings with results of new runs.**
 
-```bash
-sbatch sir_mpi.sbatch
-```
+The accompanying [`requirements.txt`](requirements.txt) records the major Python dependencies from the cluster environment as documented in the archived November 2026 inventory. It is not a full lockfile for OS packages, MPI, compilers, or every historical prototype.
 
-The batch file requests four nodes and four MPI ranks per node, matching the repository's archived four-physical-core compute nodes. Adjust the allocation to the actual current Slurm configuration before submitting elsewhere. The wall-time request is a starting point, not a measured guarantee.
+## Interpretation and scientific limitations
 
-## Outputs
+These demonstrations have different validation standards. For example, LBM qualitatively shows a vortex street but has **not** established Strouhal number or grid-convergence validation; Miller–Rabin returns *probable-prime* verdicts, not general proofs; the large sieve result relies on spot checks where a reference value was unavailable. See [known limitations](docs/KNOWN_LIMITATIONS.md) for provenance and missing materials.
 
-Rank 0 writes the following under the directory selected by `--out`:
+## Contributions, acknowledgements, and license
 
-- `scenario_summary.csv`: one row per beta/gamma grid or Monte Carlo scenario.
-- `sir_timeseries.csv`: every grid trace plus a deterministic subset of Monte Carlo traces.
-- `monte_carlo_ensemble.png`: means and 5th–95th percentile bands computed from all Monte Carlo traces.
-- `peak_infections_histogram.png`: Monte Carlo peak-infection distribution.
-- `r0_distribution.png`: distribution of \(R_0=\beta/\gamma\).
-- `peak_infections_heatmap.png`: grid peak infections over beta and gamma.
+This work was conducted as part of the **DPS–Modern Indian School HPC Cluster project**. See the [infrastructure branch](https://github.com/Programmer-Sainath/OpenHPC-Cluster/tree/HPC-Cluster-Infrastructure) for the documented project team and responsibilities. Workload-level authorship is not inferred solely from file names; contributions should be credited explicitly in a future `CONTRIBUTORS.md` after checking with the team.
 
-No generated results or performance claims are committed as benchmark evidence. Run on the target cluster and preserve the Slurm output and accounting data before reporting timings.
-
-## Numerical and scientific scope
-
-This is a deterministic compartmental ODE model with parameter uncertainty represented by Monte Carlo sampling. It is not an agent-based or stochastic infection-event simulation. RK4 accuracy depends on the chosen time step; repeat with smaller `--dt` to assess time-step sensitivity. The model assumes homogeneous mixing and constant beta/gamma within each scenario, and does not include age structure, contact networks, births, deaths, waning immunity, or interventions.
+The project acknowledges the school for access to its robotics-lab hardware and the open-source communities behind Rocky Linux, Warewulf, OpenHPC, Slurm, Open MPI, Python, NumPy, SciPy, and Dask. See the branch [`LICENSE`](LICENSE) for licensing terms.
