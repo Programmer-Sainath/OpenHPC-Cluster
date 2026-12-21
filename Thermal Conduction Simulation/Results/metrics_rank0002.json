@@ -1,0 +1,17 @@
+{
+  "rank": 2,
+  "seed": 22261130,
+  "atoms": 10000,
+  "steps": 2000,
+  "conductivity_collision_probability": 0.5,
+  "threads": 2,
+  "elapsed_seconds": 0.16401374699998428,
+  "initial_total_energy": 3000000.0,
+  "final_total_energy": 3000000.0,
+  "left_energy_added": 40.000000000000654,
+  "right_energy_added": -40.000000000000654,
+  "conservation_error": 0.0,
+  "final_mean_temperature": 300.0,
+  "final_min_temperature": 0.03274441335107613,
+  "final_max_temperature": 2797.433950051263
+}
