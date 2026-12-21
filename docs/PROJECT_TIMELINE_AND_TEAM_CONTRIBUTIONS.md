@@ -12,7 +12,7 @@
 |---|---|
 | **Shanmukha Sainath Kasireddy** | Led cluster integration and administration, including the admin OS, PCIe network interface, private networking and NFS. Built the four-node runtime overlay with Eric. After that handoff, configured Munge, the firewall and Slurm, verified the cluster, and handled task allocation and job submission for all six workloads. Developed **two** workloads: Lattice Boltzmann fluid dynamics (von Kármán vortex shedding) and the Chudnovsky π calculation. |
 | **Eric Bipin Philip** | Installed OpenHPC and Open MPI, registered the compute nodes, and set up initial Warewulf provisioning. Helped configure runtime overlay files until all four nodes reported their overlays. Assisted with Linux and connectivity troubleshooting. |
-| **Aayush Pal** | Developed **four** workloads: the distributed Sieve of Eratosthenes, Miller–Rabin primality testing, Dask-based primality search, and hydrogen orbital visualization. Contributed to performance analysis and resolved the Warewulf overlay flag issue. |
+| **Aayush Pal** | Developed **six** workloads: the distributed Sieve of Eratosthenes, Miller–Rabin primality testing, Dask-based primality search, Thermal Conduction Simulations, SIR model and hydrogen orbital visualization. Contributed to performance analysis and resolved the Warewulf overlay flag issue. |
 
 **Shared troubleshooting.** Sainath, Eric and Aayush jointly resolved the Slurm node-response issue that appeared as `idle*` and `unknown*` in `sinfo`.
 
